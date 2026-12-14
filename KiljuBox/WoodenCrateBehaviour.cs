@@ -39,11 +39,11 @@ namespace KiljuBox
 
         int GetEmptySlot()
         {
-            for (int i = 0; i < 6; i++)
+            for (int i = 0; i < SLOT_POSITIONS.Count; i++)
             {
-
-                GameObject emptySlot = slots.ElementAtOrDefault(i);
-                if (!emptySlot)
+                Vector3 position = SLOT_POSITIONS[i];
+                if (!slots.Any(item => item != null &&
+                    (item.transform.localPosition - position).sqrMagnitude < 0.0001f))
                 {
                     return i;
                 }
@@ -51,22 +51,18 @@ namespace KiljuBox
             return -1;
         }
 
-        bool IsUpsideDown()
-        {
-            return this.transform.rotation.eulerAngles.x < 90f && this.transform.rotation.eulerAngles.x > 70f;
-        }
-
         public void SetKiljuFreeze(GameObject obj, bool set)
         {
             if (set)
             {
-                obj.AddComponent<KiljuFreeze>();
+                obj.AddComponent<KiljuFreeze>().Attach(transform, collider);
             }
             else
             {
                 KiljuFreeze freezeComponent = obj.GetComponent<KiljuFreeze>();
                 if (freezeComponent != null)
                 {
+                    freezeComponent.Release();
                     Destroy(freezeComponent);
                 }
             }
@@ -86,6 +82,14 @@ namespace KiljuBox
         {
             lid.GetComponent<MeshRenderer>().enabled = action;
             this.isSecured = action;
+            foreach (GameObject item in slots)
+            {
+                if (item != null && item.transform.parent == transform)
+                {
+                    item.tag = action ? "Untagged" : "ITEM";
+                    item.layer = action ? 2 : 19;
+                }
+            }
             if (this.isSecured == true)
             {
                 this.gameObject.GetComponent<BoxCollider>().center = SECURE_COLLIDER_CENTER;
@@ -135,6 +139,25 @@ namespace KiljuBox
 
         void Update()
         {
+            for (int i = slots.Count - 1; i >= 0; i--)
+            {
+                GameObject item = slots[i];
+                if (item == null)
+                {
+                    slots.RemoveAt(i);
+                }
+                else if (item.transform.parent != transform)
+                {
+                    SetKiljuFreeze(item, false);
+                    if (item.transform.parent == null)
+                    {
+                        item.tag = "ITEM";
+                        item.layer = 19;
+                    }
+                    slots.RemoveAt(i);
+                }
+            }
+
             if (this.collider != null && UnifiedRaycast.GetHit(this.collider))
             {
                 PlayMakerGlobals.Instance.Variables.FindFsmBool("GUIuse").Value = true;
@@ -143,16 +166,6 @@ namespace KiljuBox
                 if (cInput.GetButtonDown("Use"))
                 {
                     this.SetLid(!this.isSecured);
-                }
-            }
-            if (loading) return;
-            if (isSecured) return;
-            if (slots.Count <= 0) return;
-            if (IsUpsideDown())
-            {
-                while (slots.Count > 0)
-                {
-                    RemoveKilju(slots.Count - 1);
                 }
             }
         }
@@ -175,8 +188,8 @@ namespace KiljuBox
             {
                 gameObject.transform.position = this.transform.position + this.transform.rotation * (SLOT_POSITIONS[emptySlot]);
                 gameObject.transform.rotation = this.transform.rotation;
-                gameObject.tag = "Untagged";
-                gameObject.layer = 2;
+                gameObject.tag = isSecured ? "Untagged" : "ITEM";
+                gameObject.layer = isSecured ? 2 : 19;
                 gameObject.transform.parent = this.transform;
                 SetKiljuFreeze(gameObject, true);
                 slots.Add(gameObject);
@@ -189,7 +202,9 @@ namespace KiljuBox
             if (loading) return;
             if (isSecured) return;
             if (slots.Count >= 6) return;
-            if (IsUpsideDown()) return;
+            if (slots.Contains(other.gameObject)) return;
+            GameObject player = GameObject.Find("PLAYER");
+            if (player != null && other.gameObject.transform.root == player.transform) return;
 
             if (CanProcessItem(other.gameObject))
             {
