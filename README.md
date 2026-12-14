@@ -1,4 +1,3 @@
-# kilju-box
-A "My Summer Car" mod to carry kiljus
+# Kilju Box — My Winter Car
 
-https://www.nexusmods.com/mysummercar/mods/2664
+An MSCLoader mod that adds wooden crates for carrying up to six kilju.

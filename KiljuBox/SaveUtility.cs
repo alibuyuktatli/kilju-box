@@ -44,8 +44,10 @@ namespace KiljuBox
                 if (flag)
                 {
                     XmlSerializer xmlSerializer = new XmlSerializer(typeof(T));
-                    XmlReader xmlReader = XmlReader.Create(SaveUtility.path);
-                    result = (T)xmlSerializer.Deserialize(xmlReader);
+                    using (XmlReader xmlReader = XmlReader.Create(SaveUtility.path))
+                    {
+                        result = (T)xmlSerializer.Deserialize(xmlReader);
+                    }
                 }
                 else
                 {
@@ -55,7 +57,7 @@ namespace KiljuBox
             catch (Exception ex)
             {
                 ModConsole.Error(SaveUtility.modName + ": " + ex.ToString());
-                result = (T)Activator.CreateInstance(typeof(T));
+                result = default(T);
             }
             return result;
         }

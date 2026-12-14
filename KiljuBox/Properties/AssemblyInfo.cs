@@ -6,7 +6,7 @@ using System.Runtime.InteropServices;
 // set of attributes. Change these attribute values to modify the information
 // associated with an assembly.
 [assembly: AssemblyTitle("KiljuBox")]
-[assembly: AssemblyDescription("My Summer Car Mod file")]
+[assembly: AssemblyDescription("My Winter Car mod")]
 [assembly: AssemblyConfiguration("")]
 [assembly: AssemblyCompany("")]
 [assembly: AssemblyProduct("KiljuBox")]

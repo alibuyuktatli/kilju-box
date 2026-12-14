@@ -1,6 +1,5 @@
 ﻿using HutongGames.PlayMaker;
 using MSCLoader;
-using MSCLoader.Helper;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -36,6 +35,7 @@ namespace KiljuBox
         // bottle save states
         public string[] bottleIDs = new string[6];
         public bool loading = true;
+        public bool missingBottles;
 
         int GetEmptySlot()
         {
@@ -108,25 +108,26 @@ namespace KiljuBox
 
         IEnumerator LoadBottles()
         {
-            if (bottleIDs.Length > 0)
+            List<string> remainingIDs = bottleIDs.Where(id => !string.IsNullOrEmpty(id)).ToList();
+            if (remainingIDs.Count > 0)
             {
                 //yield return new WaitForSeconds(1f);
                 foreach (GameObject gameObject in GameObject.FindGameObjectsWithTag("ITEM"))
                 {
-                    try
+                    if (CanProcessItem(gameObject))
                     {
-                        if (CanProcessItem(gameObject))
+                        FsmString id = gameObject.GetFsmID();
+                        if (id != null && remainingIDs.Contains(id.Value) && AddKilju(gameObject) >= 0)
                         {
-                            if (gameObject.GetFsmByName("Use") != null && bottleIDs.Contains(gameObject.GetFsmID().Value))
-                            {
-                                AddKilju(gameObject);
-                            }
+                            remainingIDs.Remove(id.Value);
                         }
                     }
-                    catch (Exception e) { }
                     yield return null;
                 }
             }
+            missingBottles = remainingIDs.Count > 0;
+            if (missingBottles)
+                ModConsole.Error("KiljuBox: Could not restore " + remainingIDs.Count + " saved bottle(s); crate save will be preserved.");
             this.loading = false;
             bottleIDs = new string[6];
             yield break;
@@ -149,9 +150,9 @@ namespace KiljuBox
             if (slots.Count <= 0) return;
             if (IsUpsideDown())
             {
-                for (int i = 0; i < slots.Count; i++)
+                while (slots.Count > 0)
                 {
-                    RemoveKilju(i);
+                    RemoveKilju(slots.Count - 1);
                 }
             }
         }
@@ -163,6 +164,12 @@ namespace KiljuBox
 
         private int AddKilju(GameObject gameObject)
         {
+            FsmString id = gameObject.GetFsmID();
+            if (id == null || string.IsNullOrEmpty(id.Value) || gameObject.GetComponent<Rigidbody>() == null)
+            {
+                ModConsole.Error("KiljuBox: Cannot store " + gameObject.name + " without a valid item ID and Rigidbody.");
+                return -1;
+            }
             int emptySlot = GetEmptySlot();
             if (emptySlot >= 0)
             {

@@ -11,7 +11,8 @@ namespace KiljuBox
     {
         public static FsmString GetFsmID(this GameObject gameObject)
         {
-            return gameObject.GetFsmByName("Use").FsmVariables.FindVariable("ID") as FsmString;
+            PlayMakerFSM fsm = gameObject.GetFsmByName("Use");
+            return fsm == null ? null : fsm.FsmVariables.FindVariable("ID") as FsmString;
         }
         public static PlayMakerFSM GetFsmByName(this GameObject gameObject, string fsmName)
         {
