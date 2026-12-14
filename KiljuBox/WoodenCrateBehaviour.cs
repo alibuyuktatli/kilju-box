@@ -51,7 +51,7 @@ namespace KiljuBox
             return -1;
         }
 
-        public void SetKiljuFreeze(GameObject obj, bool set)
+        public void SetKiljuFreeze(GameObject obj, bool set, float destroyDelay = 0f)
         {
             if (set)
             {
@@ -63,17 +63,17 @@ namespace KiljuBox
                 if (freezeComponent != null)
                 {
                     freezeComponent.Release();
-                    Destroy(freezeComponent);
+                    Destroy(freezeComponent, destroyDelay);
                 }
             }
         }
 
-        public void RemoveKilju(int index)
+        public void RemoveKilju(int index, bool spilling = false)
         {
             GameObject kilju = slots[index];
             kilju.tag = "ITEM";
             kilju.layer = 19;
-            SetKiljuFreeze(kilju, false);
+            SetKiljuFreeze(kilju, false, spilling ? 1f : 0f);
             kilju.transform.parent = null;
             slots.RemoveAt(index);
         }
@@ -158,6 +158,12 @@ namespace KiljuBox
                 }
             }
 
+            if (!loading && !isSecured && IsUpsideDown())
+            {
+                while (slots.Count > 0)
+                    RemoveKilju(slots.Count - 1, true);
+            }
+
             if (this.collider != null && UnifiedRaycast.GetHit(this.collider))
             {
                 PlayMakerGlobals.Instance.Variables.FindFsmBool("GUIuse").Value = true;
@@ -170,6 +176,11 @@ namespace KiljuBox
             }
         }
 
+        private bool IsUpsideDown()
+        {
+            return Vector3.Dot(transform.forward, Vector3.up) < -0.5f;
+        }
+
         public static bool CanProcessItem(GameObject gameObject)
         {
             return gameObject.name.Contains("kilju") || gameObject.name.Contains("plastic can") || gameObject.name.Contains("juice");
@@ -177,6 +188,11 @@ namespace KiljuBox
 
         private int AddKilju(GameObject gameObject)
         {
+            if (gameObject.GetComponent<KiljuFreeze>() != null ||
+                (gameObject.transform.parent != null &&
+                 gameObject.transform.parent.GetComponent<WoodenCrateBehaviour>() != null))
+                return -1;
+
             FsmString id = gameObject.GetFsmID();
             if (id == null || string.IsNullOrEmpty(id.Value) || gameObject.GetComponent<Rigidbody>() == null)
             {
@@ -201,6 +217,7 @@ namespace KiljuBox
         {
             if (loading) return;
             if (isSecured) return;
+            if (IsUpsideDown()) return;
             if (slots.Count >= 6) return;
             if (slots.Contains(other.gameObject)) return;
             GameObject player = GameObject.Find("PLAYER");
