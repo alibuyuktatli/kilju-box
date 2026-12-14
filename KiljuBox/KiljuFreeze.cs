@@ -4,9 +4,9 @@ namespace KiljuBox
 {
     class KiljuFreeze : MonoBehaviour
     {
-        private readonly Rigidbody rb;
+        private Rigidbody rb;
 
-        public KiljuFreeze()
+        void Awake()
         {
             rb = GetComponent<Rigidbody>();
         }
