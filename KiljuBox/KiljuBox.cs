@@ -12,7 +12,7 @@ namespace KiljuBox
         public override string ID => "KiljuBox";
         public override string Name => "KiljuBox";
         public override string Author => "alibuyuktatli";
-        public override string Version => "1.601";
+        public override string Version => "1.602";
         public override string Description => "Adds wooden crates for carrying kilju. New crates appear by the family house.";
         public override Game SupportedGames => Game.MyWinterCar;
 
