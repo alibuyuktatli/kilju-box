@@ -13,16 +13,16 @@ namespace KiljuBox
         public override string Name => "KiljuBox";
         public override string Author => "alibuyuktatli";
         public override string Version => "1.600";
-        public override string Description => "Adds wooden crates for carrying kilju. New crates appear near the player.";
+        public override string Description => "Adds wooden crates for carrying kilju. New crates appear by the family house.";
         public override Game SupportedGames => Game.MyWinterCar;
 
         public List<GameObject> crates = new List<GameObject>();
         public GameObject cratePrefab;
+        public static readonly Vector3 SPAWN_POSITION = new Vector3(-14f, -0.3f, 12.2f);
         public static Vector3 SPAWN_ROTATION = new Vector3(270f, 89.34943f, 0f);
 
         //Settings
         SettingsSliderInt totalCrateCountSlider;
-        bool resetPending;
         bool canSave;
 
         public override void ModSetup()
@@ -43,8 +43,65 @@ namespace KiljuBox
 
         public void ResetCrateData()
         {
-            SaveUtility.Remove();
-            resetPending = true;
+            if (ModLoader.CurrentScene == CurrentScene.MainMenu)
+            {
+                SaveUtility.Remove();
+                return;
+            }
+
+            if (!canSave || cratePrefab == null)
+            {
+                ModConsole.Error("KiljuBox: Cannot reset crates before the game is ready.");
+                return;
+            }
+            if (crates.Any(crate =>
+                crate == null || crate.transform.parent != null ||
+                crate.GetComponent<WoodenCrateBehaviour>() == null ||
+                crate.GetComponent<WoodenCrateBehaviour>().loading ||
+                crate.GetComponent<WoodenCrateBehaviour>().missingBottles))
+            {
+                ModConsole.Error("KiljuBox: Cannot reset crates while they are loading, missing bottles, or being held.");
+                return;
+            }
+
+            int count = (int)totalCrateCountSlider.GetValue();
+            while (crates.Count > count)
+            {
+                int index = crates.Count - 1;
+                GameObject crate = crates[index];
+                WoodenCrateBehaviour behaviour = crate.GetComponent<WoodenCrateBehaviour>();
+                behaviour.enabled = false;
+                while (behaviour.slots.Count > 0)
+                    behaviour.RemoveKilju(behaviour.slots.Count - 1);
+                crates.RemoveAt(index);
+                UnityEngine.Object.Destroy(crate);
+            }
+
+            for (int i = 0; i < count; i++)
+            {
+                Vector3 position = GetSpawnPosition(i);
+                if (i < crates.Count)
+                {
+                    crates[i].transform.position = position;
+                    crates[i].transform.eulerAngles = SPAWN_ROTATION;
+                    Rigidbody body = crates[i].GetComponent<Rigidbody>();
+                    if (body != null)
+                    {
+                        body.velocity = Vector3.zero;
+                        body.angularVelocity = Vector3.zero;
+                    }
+                }
+                else
+                {
+                    CreateCrate(position, SPAWN_ROTATION, new string[6], false);
+                }
+            }
+            ModConsole.Print("KiljuBox: Crates reset by the family house.");
+        }
+
+        private static Vector3 GetSpawnPosition(int index)
+        {
+            return SPAWN_POSITION + new Vector3(0f, index * 0.27f, 0f);
         }
 
         public void CreateCrate(Vector3 position, Vector3 rotation, string[] bottleIDs, bool isSecured)
@@ -96,7 +153,6 @@ namespace KiljuBox
         public void OnLoad()
         {
             canSave = false;
-            resetPending = false;
             cratePrefab = null;
             AssetBundle woodCrateBundle = LoadAssets.LoadBundle(this, "kiljubox.unity3d");
             if (woodCrateBundle == null)
@@ -127,16 +183,9 @@ namespace KiljuBox
                     CreateCrate(data.position, data.rotation, data.bottleIDs, data.isSecured);
                 }
             } else {
-                GameObject player = GameObject.Find("PLAYER");
-                if (player == null)
-                {
-                    ModConsole.Error("KiljuBox: PLAYER was not found; crates were not spawned.");
-                    return;
-                }
                 for(int i = 0; i < (int)totalCrateCountSlider.GetValue(); i++)
                 {
-                    Vector3 offset = new Vector3((i % 5 - 2) * 0.6f, 0.5f, 1.5f + (i / 5) * 0.6f);
-                    CreateCrate(player.transform.position + offset, SPAWN_ROTATION, new string[6], false);
+                    CreateCrate(GetSpawnPosition(i), SPAWN_ROTATION, new string[6], false);
                 }
             }
             canSave = true;
@@ -144,8 +193,6 @@ namespace KiljuBox
 
         public void OnSave()
         {
-            if (resetPending)
-                return;
             if (!canSave || crates.Count == 0 || crates.Any(crate =>
                 crate.GetComponent<WoodenCrateBehaviour>().loading ||
                 crate.GetComponent<WoodenCrateBehaviour>().missingBottles))
