@@ -57,10 +57,9 @@ namespace KiljuBox
             if (crates.Any(crate =>
                 crate == null || crate.transform.parent != null ||
                 crate.GetComponent<WoodenCrateBehaviour>() == null ||
-                crate.GetComponent<WoodenCrateBehaviour>().loading ||
-                crate.GetComponent<WoodenCrateBehaviour>().missingBottles))
+                crate.GetComponent<WoodenCrateBehaviour>().loading))
             {
-                ModConsole.Error("KiljuBox: Cannot reset crates while they are loading, missing bottles, or being held.");
+                ModConsole.Error("KiljuBox: Cannot reset crates while they are loading or being held.");
                 return;
             }
 
@@ -119,7 +118,7 @@ namespace KiljuBox
             crate.transform.localEulerAngles = rotation;
             crates.Add(crate);
 
-            behaviour.Init();
+            behaviour.Init(crates);
         }
         /*public void Update()
         {
@@ -194,10 +193,9 @@ namespace KiljuBox
         public void OnSave()
         {
             if (!canSave || crates.Count == 0 || crates.Any(crate =>
-                crate.GetComponent<WoodenCrateBehaviour>().loading ||
-                crate.GetComponent<WoodenCrateBehaviour>().missingBottles))
+                crate.GetComponent<WoodenCrateBehaviour>().loading))
             {
-                ModConsole.Error("KiljuBox: Crates are not ready or saved bottles were not found; keeping the previous crate save.");
+                ModConsole.Error("KiljuBox: Crates are not ready; keeping the previous crate save.");
                 return;
             }
             WoodenCrateSaveUtility.Save(crates);
