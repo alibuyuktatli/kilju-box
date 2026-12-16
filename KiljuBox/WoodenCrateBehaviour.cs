@@ -36,7 +36,7 @@ namespace KiljuBox
         // bottle save states
         public string[] bottleIDs = new string[6];
         public bool loading = true;
-        public bool missingBottles;
+        private List<GameObject> allCrates;
 
         int GetEmptySlot()
         {
@@ -103,8 +103,9 @@ namespace KiljuBox
             }
         }
 
-        public void Init()
+        public void Init(List<GameObject> crates)
         {
+            allCrates = crates;
             collider = GetComponent<Collider>();
             lid = this.transform.Find("lid").gameObject;
             SetLid(isSecured);
@@ -130,9 +131,7 @@ namespace KiljuBox
                     yield return null;
                 }
             }
-            missingBottles = remainingIDs.Count > 0;
-            if (missingBottles)
-                ModConsole.Error("KiljuBox: Could not restore " + remainingIDs.Count + " saved bottle(s); crate save will be preserved.");
+            yield return new WaitForFixedUpdate();
             this.loading = false;
             bottleIDs = new string[6];
             yield break;
@@ -217,6 +216,7 @@ namespace KiljuBox
         private void OnCollisionEnter(Collision other)
         {
             if (loading) return;
+            if (allCrates.Any(crate => crate != null && crate.GetComponent<WoodenCrateBehaviour>().loading)) return;
             if (isSecured) return;
             if (IsUpsideDown()) return;
             if (slots.Count >= 6) return;

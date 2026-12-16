@@ -7,6 +7,7 @@ namespace KiljuBox
         private Rigidbody rb;
         private Collider crateCollider;
         private Collider[] itemColliders;
+        private bool[] originalTriggerStates;
         private Transform crate;
         private bool released;
 
@@ -19,12 +20,18 @@ namespace KiljuBox
         {
             crate = crateTransform;
             crateCollider = containerCollider;
-            itemColliders = GetComponentsInChildren<Collider>();
+            itemColliders = GetComponentsInChildren<Collider>(true);
+            originalTriggerStates = new bool[itemColliders.Length];
             rb.isKinematic = true;
             rb.detectCollisions = true;
-            foreach (Collider itemCollider in itemColliders)
+            for (int i = 0; i < itemColliders.Length; i++)
             {
-                if (itemCollider != null && crateCollider != null)
+                Collider itemCollider = itemColliders[i];
+                if (itemCollider == null) continue;
+                originalTriggerStates[i] = itemCollider.isTrigger;
+                // Keep bottles raycastable for pickup without pushing the car or other crates.
+                itemCollider.isTrigger = true;
+                if (crateCollider != null)
                     Physics.IgnoreCollision(itemCollider, crateCollider, true);
             }
         }
@@ -42,9 +49,12 @@ namespace KiljuBox
         {
             if (released) return;
             released = true;
-            foreach (Collider itemCollider in itemColliders)
+            for (int i = 0; i < itemColliders.Length; i++)
             {
-                if (itemCollider != null && crateCollider != null)
+                Collider itemCollider = itemColliders[i];
+                if (itemCollider == null) continue;
+                itemCollider.isTrigger = originalTriggerStates[i];
+                if (crateCollider != null)
                     Physics.IgnoreCollision(itemCollider, crateCollider, false);
             }
             if (rb != null)
